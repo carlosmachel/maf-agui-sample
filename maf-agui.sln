@@ -1,0 +1,40 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Console.Client.Basic", "src\Console.Client.Basic\Console.Client.Basic.csproj", "{C08BE83A-000D-4956-AC70-43387AFABD01}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "1.HelloWorld", "1.HelloWorld", "{5093CE72-1AE3-4FFD-B186-9424F63A25CA}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Client", "Client", "{AD19BEB7-F6C5-4147-A041-66A0D000947B}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Server", "Server", "{C3A8EEA0-0995-4CC4-9C87-0346F9A2A619}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Api.Server.Basic", "src\Api.Server.Basic\Api.Server.Basic.csproj", "{9B72985C-BE73-4DA0-A624-F9EE9B52C5F6}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{C08BE83A-000D-4956-AC70-43387AFABD01}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C08BE83A-000D-4956-AC70-43387AFABD01}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C08BE83A-000D-4956-AC70-43387AFABD01}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C08BE83A-000D-4956-AC70-43387AFABD01}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9B72985C-BE73-4DA0-A624-F9EE9B52C5F6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9B72985C-BE73-4DA0-A624-F9EE9B52C5F6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9B72985C-BE73-4DA0-A624-F9EE9B52C5F6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9B72985C-BE73-4DA0-A624-F9EE9B52C5F6}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{AD19BEB7-F6C5-4147-A041-66A0D000947B} = {5093CE72-1AE3-4FFD-B186-9424F63A25CA}
+		{C3A8EEA0-0995-4CC4-9C87-0346F9A2A619} = {5093CE72-1AE3-4FFD-B186-9424F63A25CA}
+		{C08BE83A-000D-4956-AC70-43387AFABD01} = {AD19BEB7-F6C5-4147-A041-66A0D000947B}
+		{9B72985C-BE73-4DA0-A624-F9EE9B52C5F6} = {C3A8EEA0-0995-4CC4-9C87-0346F9A2A619}
+	EndGlobalSection
+EndGlobal

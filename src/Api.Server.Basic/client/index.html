@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AG-UI Client</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.4.21/vue.global.prod.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg:        #0d0f13;
+            --surface:   #13161d;
+            --border:    #1f2430;
+            --dim:       #2a2f3d;
+            --muted:     #4a5168;
+            --text:      #c8cdd8;
+            --bright:    #e8ecf4;
+
+            --run:       #f0c040;
+            --assistant: #5bc8af;
+            --system:    #7b8cde;
+            --error:     #e05c6a;
+            --tool:      #c47edb;
+
+            --input-bg:  #0a0c10;
+        }
+
+        html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'IBM Plex Sans', sans-serif; }
+
+        #app {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        /* ── Header ── */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 24px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface);
+            flex-shrink: 0;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            color: var(--bright);
+            text-transform: uppercase;
+        }
+        .logo-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--assistant);
+            box-shadow: 0 0 8px var(--assistant);
+        }
+        .logo-dot.idle { background: var(--muted); box-shadow: none; }
+
+        .meta {
+            display: flex;
+            gap: 20px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            color: var(--muted);
+        }
+        .meta span b { color: var(--text); font-weight: 500; }
+
+        /* ── Config bar ── */
+        .config-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 24px;
+            border-bottom: 1px solid var(--border);
+            background: var(--input-bg);
+            flex-shrink: 0;
+        }
+        .config-bar label {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+        .config-bar input {
+            flex: 1;
+            background: var(--surface);
+            border: 1px solid var(--dim);
+            border-radius: 4px;
+            color: var(--text);
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 12px;
+            padding: 6px 10px;
+            outline: none;
+            transition: border-color .2s;
+        }
+        .config-bar input:focus { border-color: var(--system); }
+        .btn-clear {
+            background: none;
+            border: 1px solid var(--dim);
+            border-radius: 4px;
+            color: var(--muted);
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            padding: 6px 12px;
+            cursor: pointer;
+            transition: all .2s;
+            white-space: nowrap;
+        }
+        .btn-clear:hover { border-color: var(--error); color: var(--error); }
+
+        /* ── Messages ── */
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .messages::-webkit-scrollbar { width: 4px; }
+        .messages::-webkit-scrollbar-track { background: transparent; }
+        .messages::-webkit-scrollbar-thumb { background: var(--dim); border-radius: 2px; }
+
+        .msg {
+            display: flex;
+            gap: 14px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            line-height: 1.6;
+            animation: fadeIn .15s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+        .msg-gutter {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 10px;
+            padding-top: 3px;
+            min-width: 60px;
+            text-align: right;
+            letter-spacing: .04em;
+            flex-shrink: 0;
+        }
+        .msg-body { font-size: 14px; flex: 1; }
+
+        /* per-type colours */
+        .msg.user    { background: rgba(123,140,222,.06); }
+        .msg.user    .msg-gutter { color: var(--system); }
+        .msg.user    .msg-body   { color: var(--bright); }
+
+        .msg.assistant .msg-gutter { color: var(--assistant); }
+        .msg.assistant .msg-body   { color: var(--text); }
+
+        .msg.run-start .msg-gutter,
+        .msg.run-end   .msg-gutter { color: var(--run); }
+        .msg.run-start .msg-body,
+        .msg.run-end   .msg-body   { color: var(--run); font-family: 'IBM Plex Mono', monospace; font-size: 12px; }
+
+        .msg.error .msg-gutter { color: var(--error); }
+        .msg.error .msg-body   { color: var(--error); font-family: 'IBM Plex Mono', monospace; font-size: 12px; }
+
+        .msg.system .msg-gutter { color: var(--muted); }
+        .msg.system .msg-body   { color: var(--muted); font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-style: italic; }
+
+        /* streaming cursor */
+        .cursor {
+            display: inline-block;
+            width: 7px; height: 14px;
+            background: var(--assistant);
+            margin-left: 2px;
+            vertical-align: middle;
+            animation: blink .7s step-end infinite;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* ── Input area ── */
+        .input-area {
+            border-top: 1px solid var(--border);
+            background: var(--input-bg);
+            padding: 14px 24px;
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+            flex-shrink: 0;
+        }
+        .input-wrap { flex: 1; position: relative; }
+        textarea {
+            width: 100%;
+            background: var(--surface);
+            border: 1px solid var(--dim);
+            border-radius: 6px;
+            color: var(--bright);
+            font-family: 'IBM Plex Sans', sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+            padding: 10px 14px;
+            resize: none;
+            outline: none;
+            transition: border-color .2s;
+            min-height: 44px;
+            max-height: 140px;
+            overflow-y: auto;
+        }
+        textarea:focus { border-color: var(--system); }
+        textarea::placeholder { color: var(--muted); }
+        textarea:disabled { opacity: .4; cursor: not-allowed; }
+
+        .send-btn {
+            background: var(--system);
+            border: none;
+            border-radius: 6px;
+            color: #fff;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: .06em;
+            padding: 10px 18px;
+            cursor: pointer;
+            transition: all .2s;
+            height: 44px;
+            white-space: nowrap;
+        }
+        .send-btn:hover:not(:disabled) { background: #9baff0; }
+        .send-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+        .hint {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 10px;
+            color: var(--muted);
+            padding: 6px 24px;
+            background: var(--input-bg);
+            border-top: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        /* empty state */
+        .empty {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            color: var(--muted);
+        }
+        .empty-icon { font-size: 36px; opacity: .3; }
+        .empty p { font-family: 'IBM Plex Mono', monospace; font-size: 12px; text-align: center; line-height: 1.8; }
+    </style>
+</head>
+<body>
+<div id="app">
+    <header>
+        <div class="logo">
+            <div class="logo-dot" :class="{ idle: !isStreaming }"></div>
+            AG-UI Client
+        </div>
+        <div class="meta">
+            <span v-if="threadId">thread <b>{{ threadId.slice(0,12) }}…</b></span>
+            <span v-if="runId">run <b>{{ runId.slice(0,12) }}…</b></span>
+        </div>
+    </header>
+
+    <div class="config-bar">
+        <label>SERVER</label>
+        <input v-model="serverUrl" placeholder="http://localhost:8888" :disabled="isStreaming" />
+        <button class="btn-clear" @click="clearHistory" :disabled="isStreaming">CLEAR</button>
+    </div>
+
+    <div class="messages" ref="messagesEl">
+        <template v-if="entries.length === 0">
+            <div class="empty">
+                <div class="empty-icon">⬡</div>
+                <p>No messages yet.<br/>Type below and press Enter or Send.</p>
+            </div>
+        </template>
+        <template v-for="e in entries" :key="e.id">
+            <div class="msg" :class="e.type">
+                <div class="msg-gutter">{{ e.label }}</div>
+                <div class="msg-body">
+                    <span>{{ e.text }}</span>
+                    <span v-if="e.streaming" class="cursor"></span>
+                </div>
+            </div>
+        </template>
+    </div>
+
+    <div class="input-area">
+        <div class="input-wrap">
+      <textarea
+              v-model="input"
+              ref="inputEl"
+              placeholder="Type a message…"
+              :disabled="isStreaming"
+              rows="1"
+              @keydown.enter.exact.prevent="send"
+              @input="autoResize"
+      ></textarea>
+        </div>
+        <button class="send-btn" @click="send" :disabled="isStreaming || !input.trim()">SEND</button>
+    </div>
+    <div class="hint">Enter to send &nbsp;·&nbsp; Shift+Enter for new line &nbsp;·&nbsp; Server URL editable above</div>
+</div>
+
+<script>
+    const { createApp, ref, nextTick } = Vue;
+
+    createApp({
+        setup() {
+            const serverUrl   = ref('http://localhost:5006');
+            const input       = ref('');
+            const entries     = ref([]);
+            const isStreaming = ref(false);
+            const threadId    = ref(null);
+            const runId       = ref(null);
+            const messagesEl  = ref(null);
+            const inputEl     = ref(null);
+
+            let entryCounter = 0;
+            function makeId() { return ++entryCounter; }
+
+            function addEntry(type, label, text, streaming = false) {
+                const entry = { id: makeId(), type, label, text, streaming };
+                entries.value.push(entry);
+                scrollBottom();
+                return entry;
+            }
+
+            function scrollBottom() {
+                nextTick(() => {
+                    if (messagesEl.value) {
+                        messagesEl.value.scrollTop = messagesEl.value.scrollHeight;
+                    }
+                });
+            }
+
+            function clearHistory() {
+                entries.value = [];
+                threadId.value = null;
+                runId.value = null;
+                entryCounter = 0;
+            }
+
+            function autoResize(e) {
+                const el = e.target;
+                el.style.height = 'auto';
+                el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+            }
+
+            // Build the messages payload matching the AG-UI protocol:
+            // collect all user/assistant turns from the current thread
+            function buildMessages() {
+                const msgs = [];
+                for (const e of entries.value) {
+                    if (e.type === 'user') {
+                        msgs.push({ role: 'user', content: e.text });
+                    } else if (e.type === 'assistant' && !e.streaming) {
+                        msgs.push({ role: 'assistant', content: e.text });
+                    }
+                }
+                return msgs;
+            }
+
+            async function send() {
+                const text = input.value.trim();
+                if (!text || isStreaming.value) return;
+
+                // Add user message to history
+                addEntry('user', 'you', text);
+                input.value = '';
+                nextTick(() => {
+                    if (inputEl.value) {
+                        inputEl.value.style.height = 'auto';
+                        inputEl.value.blur();
+                    }
+                });
+
+                isStreaming.value = true;
+                let assistantEntry = null;
+
+                try {
+                    const body = {
+                        messages: buildMessages(),
+                        ...(threadId.value  && { threadId: threadId.value }),
+                    };
+
+                    const res = await fetch(serverUrl.value, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'text/event-stream',
+                        },
+                        body: JSON.stringify(body),
+                    });
+
+                    if (!res.ok) {
+                        throw new Error(`HTTP ${res.status} ${res.statusText}`);
+                    }
+
+                    const reader = res.body.getReader();
+                    const decoder = new TextDecoder();
+                    let buffer = '';
+
+                    while (true) {
+                        const { value, done } = await reader.read();
+                        if (done) break;
+
+                        buffer += decoder.decode(value, { stream: true });
+                        const lines = buffer.split('\n');
+                        buffer = lines.pop(); // keep incomplete line
+
+                        for (const line of lines) {
+                            if (!line.startsWith('data: ')) continue;
+                            const raw = line.slice(6).trim();
+                            if (!raw || raw === '[DONE]') continue;
+
+                            let event;
+                            try { event = JSON.parse(raw); } catch { continue; }
+
+                            // Normalise to lowercase so the switch works regardless of server casing
+                            event = { ...event, type: event.type?.toLowerCase() };
+
+                            handleEvent(event, { get: () => assistantEntry, set: v => assistantEntry = v });
+                        }
+                    }
+
+                    // Flush remaining buffer
+                    if (buffer.startsWith('data: ')) {
+                        const raw = buffer.slice(6).trim();
+                        if (raw && raw !== '[DONE]') {
+                            try {
+                                const event = JSON.parse(raw);
+                                handleEvent(event, { get: () => assistantEntry, set: v => assistantEntry = v });
+                            } catch {}
+                        }
+                    }
+
+                } catch (err) {
+                    addEntry('error', 'error', String(err));
+                } finally {
+                    // Close any still-open streaming entry
+                    if (assistantEntry && assistantEntry.streaming) {
+                        assistantEntry.streaming = false;
+                    }
+                    isStreaming.value = false;
+                    nextTick(() => inputEl.value?.focus());
+                }
+            }
+
+            // Maps AG-UI SSE events to UI entries — mirrors what the C# console client does
+            function handleEvent(event, assistantRef) {
+                switch (event.type) {
+
+                    case 'run_started': {
+                        threadId.value = event.threadId || threadId.value || '(server)';
+                        runId.value    = event.runId    || runId.value    || '—';
+                        addEntry('run-start', 'system',
+                            `[Run Started — Thread: ${threadId.value} | Run: ${runId.value}]`
+                        );
+                        break;
+                    }
+
+                    case 'text_message_start': {
+                        // Begin a new assistant message entry (will be filled by content events)
+                        const entry = addEntry('assistant', 'agent', '', true);
+                        assistantRef.set(entry);
+                        break;
+                    }
+
+                    case 'text_message_content': {
+                        // Stream delta into the current assistant entry
+                        let entry = assistantRef.get();
+                        if (!entry) {
+                            entry = addEntry('assistant', 'agent', '', true);
+                            assistantRef.set(entry);
+                        }
+                        entry.text += event.delta ?? '';
+                        scrollBottom();
+                        break;
+                    }
+
+                    case 'text_message_end': {
+                        // Finalise the assistant entry
+                        const entry = assistantRef.get();
+                        if (entry) entry.streaming = false;
+                        assistantRef.set(null);
+                        break;
+                    }
+
+                    case 'run_finished': {
+                        // Equivalent to: [Run Finished - Thread: …]
+                        const entry = assistantRef.get();
+                        if (entry) entry.streaming = false;
+                        assistantRef.set(null);
+                        addEntry('run-end', 'system',
+                            `[Run Finished — Thread: ${event.threadId ?? threadId.value ?? '—'}]`
+                        );
+                        break;
+                    }
+
+                    case 'run_error': {
+                        const entry = assistantRef.get();
+                        if (entry) entry.streaming = false;
+                        assistantRef.set(null);
+                        addEntry('error', 'error', `[Error: ${event.message ?? 'unknown'}]`);
+                        break;
+                    }
+
+                    // Gracefully ignore events we don't render (tool calls handled in Step03)
+                    default:
+                        break;
+                }
+            }
+
+            return {
+                serverUrl, input, entries, isStreaming,
+                threadId, runId, messagesEl, inputEl,
+                send, clearHistory, autoResize,
+            };
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>
